@@ -1,0 +1,32 @@
+Comment,Designator,Footprint,LCSC Part #
+1u film PET 50V,"C1,C2,C9",C_Rect_L7.2mm_W5.5mm_P5.00mm_FKS2_FKP2_MKS2_MKP2,
+22n 50V C0G/NP0,C3,C_Disc_D5.0mm_W2.5mm_P5.00mm,
+10n 50V C0G/NP0,"C4,C11",C_Disc_D5.0mm_W2.5mm_P5.00mm,
+100n 50V X7R,"C5,C7,C16,C18",C_Disc_D5.0mm_W2.5mm_P5.00mm,
+47u 16V electrolytic,C6,CP_Radial_D5.0mm_P2.00mm,
+10u 16V electrolytic,"C8,C12,C15,C17",CP_Radial_D5.0mm_P2.00mm,
+1n 50V C0G/NP0,C10,C_Disc_D5.0mm_W2.5mm_P5.00mm,
+1u 50V X7R,"C13,C14",C_Disc_D5.0mm_W2.5mm_P5.00mm,
+BAT85,"D1,D2,D3,D4",D_DO-35_SOD27_P7.62mm_Horizontal,
+B6B-XH-A (Radio),J1,JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical,C144397
+B2B-XH-A (+5V),J2,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012
+PinHeader 1x2 2.54mm,JP1,PinHeader_1x02_P2.54mm_Vertical,
+LED 5mm red (TX),LED1,LED_D5.0mm,
+LED 5mm yellow (DCD),LED2,LED_D5.0mm,
+LED 5mm green (RX),LED3,LED_D5.0mm,
+LED 5mm red or orange (ERROR),LED4,LED_D5.0mm,
+LED 5mm blue (BT),LED5,LED_D5.0mm,
+2N7000,"Q1,Q2",TO-92_Inline,C9114
+47k 0.25W 1%,"R1,R12,R13",R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+1k 0.25W 1%,"R2,R20",R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+2.2k 0.25W 1%,R3,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+220 0.25W 1%,"R4,R9",R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+100k 0.25W 1%,"R5,R10,R18",R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+22k 0.25W 1%,"R6,R23",R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+3.3k 0.25W 1%,"R11,R19",R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+470 0.25W 1%,"R14,R15,R16,R17,R22",R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+4.7k 0.25W 1%,R21,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+Bourns 3296W-1-102LF (1k trimmer),RV1,Potentiometer_Bourns_3296W_Vertical,C57089
+Bourns 3296W-1-103LF (10k trimmer),RV2,Potentiometer_Bourns_3296W_Vertical,C34846
+MCP1702-4002E/TO,U1,TO-92_Inline,
+BM78SPPS5MC2-0006AA,U3,BM78SPPS5xC2,

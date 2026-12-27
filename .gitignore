@@ -1,0 +1,39 @@
+# KiCad temporary and backup files
+*.lck
+*-backups/
+_autosave-*
+\#auto_saved_files#
+fp-info-cache
+*.kicad_sch-bak
+*.kicad_pcb-bak
+~*.kicad_*
+
+# kicad-cli reports
+*.rpt
+
+# ST installers (downloaded manually from st.com, licensed, large)
+tools/docker/vendor/*
+!tools/docker/vendor/README.md
+
+# Firmware build output
+firmware/build/
+
+# Superpowers SDD scratch (ledger, briefs, review packages)
+.superpowers/
+
+# Benchmark recordings (WA8LMF TNC Test CD ISO and converted WAVs): downloaded, never committed
+firmware/tests/data/
+
+# digmo utility build output
+software/utils/build/
+
+# Archived older hardware revisions (e.g. rev 2.0)
+hardware/archive/
+
+# Agent working documents & specs (keep local, do not commit)
+CLAUDE.md
+docs/superpowers/
+
+# KiCad local scratch files
+hardware/KiCAD/.history/
+hardware/KiCAD/temp-freerouting.dsn

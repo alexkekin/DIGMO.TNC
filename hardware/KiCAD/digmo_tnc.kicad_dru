@@ -1,0 +1,13 @@
+(version 1)
+
+# TO-92 devices Q1/Q2 (2N7000) and U1 (MCP1702-4002E/TO): pad pitch is 1.27 mm, closer than
+# the 0.4 mm 'Power' netclass clearance allows. 0.2 mm between pads of the same TO-92 only.
+(rule "TO-92 pad clearance"
+    (constraint clearance (min 0.2mm))
+    (condition "A.Type == 'Pad' && B.Type == 'Pad' && ((A.memberOfFootprint('Q1') && B.memberOfFootprint('Q1')) || (A.memberOfFootprint('Q2') && B.memberOfFootprint('Q2')) || (A.memberOfFootprint('U1') && B.memberOfFootprint('U1')))"))
+
+# BM78SPPS5MC2 (U3): castellated SMD pads are 0.7 mm wide on 1.1 mm pitch (0.40 mm gap).
+# Allow 0.2 mm clearance between pads of U3 so Power netclass rules do not flag adjacent pads.
+(rule "BM78 pad clearance"
+    (constraint clearance (min 0.2mm))
+    (condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('U3') && B.memberOfFootprint('U3')"))

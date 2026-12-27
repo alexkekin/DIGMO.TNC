@@ -1,0 +1,5 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "AX25")(type "KiCad")(uri "${KIPRJMOD}/AX25_lib/AX25.kicad_sym")(options "")(descr "AX25 modem carrier: R, C, LED, diode, optocoupler, connectors"))
+  (lib (name "WeAct")(type "KiCad")(uri "${KIPRJMOD}/WeAct_lib/WeAct.kicad_sym")(options "")(descr "WeAct STM32G431 CoreBoard Long"))
+)

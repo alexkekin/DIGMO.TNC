@@ -1,0 +1,13 @@
+# Files executed inside Linux containers must keep LF line endings on any checkout.
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+
+# Binary design assets
+*.step      binary
+*.png       binary
+*.pdf       binary
+*.zip       binary
+
+# Fabrication outputs: keep byte-identical to what is zipped and sent to the fab
+hardware/KiCAD/gerbers/** -text
+software/utils/bin/** -text

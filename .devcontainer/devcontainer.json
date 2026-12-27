@@ -1,0 +1,31 @@
+{
+    // Firmware build environment: STM32CubeCLT + STM32CubeMX + host GCC (see tools/docker/Dockerfile).
+    // Needs the ST installers in tools/docker/vendor/. GUI (CubeMX) goes through WSLg of Docker Desktop.
+    "name": "ax25-fw-dev",
+    "build": {
+        "dockerfile": "../tools/docker/Dockerfile",
+        "context": "../tools/docker"
+    },
+    "remoteUser": "ubuntu",
+    "workspaceFolder": "/workspace",
+    "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+    "mounts": [
+        "source=ax25-stm32cube-repo,target=/home/ubuntu/STM32Cube,type=volume",
+        "source=/run/desktop/mnt/host/wslg/.X11-unix,target=/tmp/.X11-unix,type=bind",
+        "source=/run/desktop/mnt/host/wslg,target=/mnt/wslg,type=bind"
+    ],
+    "containerEnv": {
+        "DISPLAY": ":0",
+        "WAYLAND_DISPLAY": "wayland-0",
+        "XDG_RUNTIME_DIR": "/mnt/wslg/runtime-dir",
+        "PULSE_SERVER": "/mnt/wslg/PulseServer"
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-vscode.cmake-tools",
+                "llvm-vs-code-extensions.vscode-clangd"
+            ]
+        }
+    }
+}

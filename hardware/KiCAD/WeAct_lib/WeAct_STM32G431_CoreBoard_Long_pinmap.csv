@@ -1,0 +1,49 @@
+﻿Pad / symbol pin,Row,Position in row (left to right),Signal,Pin type in symbol,WeAct header pin,Notes
+1,A,1,GND,power_in,P4.1,ground
+2,A,2,GND,power_in,P4.2,ground
+3,A,3,3V3,power_out,P4.3,3.3 V rail
+4,A,4,3V3,passive,P4.4,3.3 V rail
+5,A,5,PB11,bidirectional,P2.20,
+6,A,6,PB10,bidirectional,P2.19,
+7,A,7,VREF+,bidirectional,P2.18,VREF+ (analog reference)
+8,A,8,PB2,bidirectional,P2.17,
+9,A,9,PB1,bidirectional,P2.16,
+10,A,10,PB0,bidirectional,P2.15,
+11,A,11,PC4,bidirectional,P2.14,QFN48 variant only
+12,A,12,PA7,bidirectional,P2.13,
+13,A,13,PA6,bidirectional,P2.12,
+14,A,14,PA5,bidirectional,P2.11,
+15,A,15,PA4,bidirectional,P2.10,
+16,A,16,PA3,bidirectional,P2.9,
+17,A,17,PA2,bidirectional,P2.8,
+18,A,18,PA1,bidirectional,P2.7,
+19,A,19,PA0,bidirectional,P2.6,
+20,A,20,NRST,bidirectional,P2.5,reset (on-board button)
+21,A,21,PC13,bidirectional,P2.4,on-board user key
+22,A,22,VBAT,bidirectional,P2.3,VBAT (RTC backup input)
+23,A,23,3V3,passive,P2.2,3.3 V rail
+24,A,24,GND,power_in,P2.1,ground
+25,B,1,GND,power_in,P3.1,ground
+26,B,2,GND,power_in,P3.2,ground
+27,B,3,5V,power_in,P3.3,VDD5V (also fed from the on-board USB-C)
+28,B,4,5V,power_in,P3.4,VDD5V (also fed from the on-board USB-C)
+29,B,5,PB12,bidirectional,P1.20,
+30,B,6,PB13,bidirectional,P1.19,
+31,B,7,PB14,bidirectional,P1.18,
+32,B,8,PB15,bidirectional,P1.17,
+33,B,9,PC6,bidirectional,P1.16,QFN48 variant only
+34,B,10,PA8,bidirectional,P1.15,
+35,B,11,PA9,bidirectional,P1.14,
+36,B,12,PA10,bidirectional,P1.13,
+37,B,13,PA11,bidirectional,P1.12,USB D- (shared with the on-board USB-C)
+38,B,14,PA12,bidirectional,P1.11,USB D+ (shared with the on-board USB-C)
+39,B,15,PA15,bidirectional,P1.10,
+40,B,16,PC10,bidirectional,P1.9,QFN48 variant only
+41,B,17,PC11,bidirectional,P1.8,QFN48 variant only
+42,B,18,PB3,bidirectional,P1.7,
+43,B,19,PB4,bidirectional,P1.6,
+44,B,20,PB5,bidirectional,P1.5,
+45,B,21,PB6,bidirectional,P1.4,
+46,B,22,PB7,bidirectional,P1.3,
+47,B,23,PB9,bidirectional,P1.2,
+48,B,24,GND,power_in,P1.1,ground

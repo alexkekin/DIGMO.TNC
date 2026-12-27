@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Unattended STM32CubeMX install (IzPack automated installation), used by the Dockerfile.
+     Running it means accepting the ST license (SLA0048), same as clicking through the GUI. -->
+<AutomatedInstallation langpack="eng">
+    <com.st.microxplorer.install.MXHTMLHelloPanel id="readme"/>
+    <com.st.microxplorer.install.MXLicensePanel id="licence.panel"/>
+    <com.st.microxplorer.install.MXAnalyticsPanel id="analytics.panel"/>
+    <com.st.microxplorer.install.MXTargetPanel id="target.panel">
+        <installpath>/opt/st/STM32CubeMX</installpath>
+    </com.st.microxplorer.install.MXTargetPanel>
+    <com.st.microxplorer.install.MXShortcutPanel id="shortcut.panel"/>
+    <com.st.microxplorer.install.MXInstallPanel id="install.panel"/>
+    <com.st.microxplorer.install.MXFinishPanel id="finish.panel"/>
+</AutomatedInstallation>
