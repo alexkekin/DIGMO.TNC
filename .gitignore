@@ -37,3 +37,6 @@ docs/superpowers/
 # KiCad local scratch files
 hardware/KiCAD/.history/
 hardware/KiCAD/temp-freerouting.dsn
+
+# Local drafts for articles and social posts (do not commit)
+articles/
