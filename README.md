@@ -2,6 +2,7 @@
 
 DIGMO.TNC is a 1200 baud AFSK (Bell 202), 300 baud AFSK (HF packet), 9600 baud FSK (G3RUH), and M17 Packet (4FSK, 4800 sym/s, K=5 FEC, transparent AX.25 KISS ↔ M17 bridge) radio TNC built around the WeAct
 STM32G431 CoreBoard Long; it runs one pre-configured mode at a time (configured via `digmo set modem=1200|300|9600|m17`) on KISS port 0.
+On all three AX.25 modes (1200, 300, and 9600 baud) it also supports **FX.25** forward error correction (Reed-Solomon, all 11 standard correlation tags, interoperable with Dire Wolf): FX.25 RX runs always in parallel with plain AX.25 (deduplicated transparently over KISS), and FX.25 TX is configurable (`off | 16 | 32 | 64 | auto`, default `off`) with automatic fallback to plain AX.25 when a frame exceeds 239 stuffed bytes.
 It connects to the PC as a USB virtual COM port speaking KISS, and to any handheld radio
 non-destructively through the speaker output and microphone input, with software AGC
 on the receive path.
@@ -158,6 +159,7 @@ The modem speaks the Mobilinkd TNC3 hardware protocol over KISS SetHardware fram
 
 - modem mode (`C1 82`: `01` = AFSK 1200, `02` = AFSK 300, `03` = FSK 9600 G3RUH, `04` = M17 Packet; `digmo set modem=1200|300|9600|m17`);
 - M17 parameters (`C9`: CAN `0..15` and TX polarity inversion `0/1`; `digmo set m17-can=0..15 m17-tx-invert=off|on`);
+- FX.25 forward error correction (`CB`: `00` = `off` default, `01` = `16`, `02` = `32`, `03` = `64`, `04` = `auto`; `digmo set fx25=off|16|32|64|auto`). FX.25 RX always runs alongside plain AX.25 on 1200/300/9600 baud with Reed-Solomon decoding offloaded to the lower-priority `io` task so even worst-case `RS(255,191)` correction causes zero 1 ms DSP overruns;
 - input gain (PGA step 0..4) by hand or automatically (`2B`);
 - input twist (−3..9 dB, 1200 baud);
 - output gain (0.1 dB steps down to −25.5 dB) and output twist;
@@ -169,7 +171,7 @@ The modem speaks the Mobilinkd TNC3 hardware protocol over KISS SetHardware fram
 - a save command that stores these, the digipeater callsign and the KISS parameters of port 0
   in flash.
 
-The modem's own `0xC4` commands report 86 statistics counters and gauges (frames per mode, CSMA, CPU load,
+The modem's own `0xC4` commands report 98 statistics counters and gauges (frames per mode, FX.25 FEC, CSMA, CPU load,
 clipping, USB drops, digipeater, crash diagnostics, per-stage DSP profile and more) and reset counters. The `0xC5` commands read and set the
 digipeater callsign (`06 C5 01` get, `06 C5 02 <call>` set, `06 C5 03` jumper state).
 The `0xC6` command (`06 C6 01 mm nn`) runs a loopback test: it sends the longest test frame (338 bytes) `nn` times
