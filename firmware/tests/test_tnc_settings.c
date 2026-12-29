@@ -144,9 +144,22 @@ static void test_v2_fields(void)
     }
     CHECK(r[34] == 1u); /* digi_enable */
     CHECK(r[35] == 1u); /* bt_disable (bt_enable == 0) */
-    for (unsigned i = 36; i < 62; i++) {
+    CHECK(r[36] == 0u); /* fx25_mode default off */
+    for (unsigned i = 37; i < 62; i++) {
         CHECK(r[i] == 0u);
     }
+    /* fx25_mode round-trip and clamping. */
+    a.hw.fx25_mode = TNC_FX25_AUTO;
+    tnc_rec_encode(&a, 12u, r);
+    CHECK(r[36] == TNC_FX25_AUTO);
+    CHECK(tnc_rec_decode(r, &b, &seq));
+    CHECK(b.hw.fx25_mode == TNC_FX25_AUTO);
+    r[36] = 99u;
+    fix_crc(r);
+    CHECK(tnc_rec_decode(r, &b, &seq));
+    CHECK(b.hw.fx25_mode == TNC_FX25_OFF);
+    a.hw.fx25_mode = TNC_FX25_OFF;
+    tnc_rec_encode(&a, 9u, r);
     /* Legacy v1.3.0/v2.1.0 v2 record: non-zero bytes 13..17, bytes 31..33 == 0 -> decodes as 1200, CAN=0, invert=0. */
     r[13] = 70u;
     r[14] = 200u;

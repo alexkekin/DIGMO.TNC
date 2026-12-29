@@ -29,6 +29,12 @@
 #define TNC_MODEM_9600       3u
 #define TNC_MODEM_M17        4u
 #define TNC_M17_CAN_MAX      15u
+#define TNC_FX25_OFF         0u
+#define TNC_FX25_16          1u
+#define TNC_FX25_32          2u
+#define TNC_FX25_64          3u
+#define TNC_FX25_AUTO        4u
+#define TNC_FX25_MAX         4u
 
 typedef struct {
     uint8_t input_gain;   /* 0..4, default 0 */
@@ -42,6 +48,7 @@ typedef struct {
     uint8_t m17_tx_invert; /* M17 4FSK TX polarity invert 0/1, default 0 */
     uint8_t digi_enable;   /* software digipeater enable 0/1, default 0 */
     uint8_t bt_enable;     /* Bluetooth power/enable 0/1, default 1 (stored inverted in flash) */
+    uint8_t fx25_mode;     /* TNC_FX25_OFF..TNC_FX25_AUTO, default OFF (byte 36 in flash) */
     ax25_call_t digi_call; /* digipeater callsign, default none */
 } tnc_hw_t;
 

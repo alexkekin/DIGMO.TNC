@@ -21,6 +21,7 @@
 #include "afsk_mod.h"
 #include "csma.h"
 #include "fsk9600_mod.h"
+#include "fx25.h"
 #include "hdlc.h"
 #include "kiss.h"
 #include "m17_mod.h"
@@ -54,6 +55,8 @@ typedef struct {
     uint32_t tones_ignored;  /* tone commands while frames are sent or after a PTT timeout */
     uint32_t encode_errors;  /* frames that did not encode (dropped) */
     uint32_t csma_deferrals; /* CSMA slots waited (draws above P) */
+    uint32_t fx25_sent;      /* frames transmitted wrapped in FX.25 */
+    uint32_t fx25_fallback;  /* frames too large for FX.25, sent as plain AX.25 */
 } modem_tx_stats_t;
 
 #define MODEM_TX_CHUNK_BYTES 32u /* frame bits are encoded this many bytes at a time */
@@ -68,6 +71,11 @@ typedef struct {
     } mod;
     csma_t csma;
     uint8_t chunk[MODEM_TX_CHUNK_BYTES]; /* the modulator reads it until it asks for the next */
+    uint8_t fx25_buf[FX25_MAX_TX_BYTES]; /* encoded FX.25 tag + RS codeword */
+    size_t fx25_bits;
+    size_t fx25_pos;
+    bool fx25_active;
+    uint8_t fx25_mode; /* fx25_mode_t (default FX25_MODE_OFF) */
     hdlc_tx_stream_t stream;
     bool src_held;      /* the head frame is being streamed and is not popped yet */
     bool test;          /* silent test transmission: keyed activity without PTT */
@@ -129,6 +137,10 @@ void modem_tx_set_output(modem_tx_t *tx, uint8_t gain, uint8_t twist);
 
 /* Configure M17 CAN (0..15) and TX polarity inversion; preserved across speed switches. */
 void modem_tx_set_m17_cfg(modem_tx_t *tx, uint8_t can, bool tx_invert);
+
+/* Configure FX.25 TX mode (fx25_mode_t: off/16/32/64/auto); invalid values clamp to off.
+ * Preserved across speed switches. */
+void modem_tx_set_fx25(modem_tx_t *tx, uint8_t mode);
 
 /* PTT on, or released less than MODEM_TX_RX_MUTE_MS ago. */
 bool modem_tx_rx_muted(const modem_tx_t *tx);

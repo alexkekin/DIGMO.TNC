@@ -952,7 +952,7 @@ static void test_bpf_hook_rejects_50hz_hum(void)
 static void test_sizeof_union(void)
 {
     printf("  sizeof(modem_rx_t) = %zu bytes\n", sizeof(modem_rx_t));
-    CHECK(sizeof(modem_rx_t) <= 6200u);
+    CHECK(sizeof(modem_rx_t) <= 7200u);
 }
 
 typedef struct {
@@ -1048,6 +1048,77 @@ static void test_set_speed_roundtrip(void)
     CHECK(g_hook_calls == n12);
 }
 
+static void test_fx25_clean_dedup_and_error_recovery(void)
+{
+    static uint8_t frame[46] = {
+        'A' << 1, 'P' << 1, 'R' << 1, 'S' << 1, ' ' << 1, ' ' << 1, 0x60,
+        'N' << 1, '0' << 1, 'C' << 1, 'A' << 1, 'L' << 1, 'L' << 1, 0x61,
+        0x03, 0xF0
+    };
+    for (size_t i = 16; i < sizeof frame; i++) {
+        frame[i] = (uint8_t)('A' + (i % 26));
+    }
+    uint8_t fx[FX25_MAX_TX_BYTES];
+    size_t fx_len = fx25_tx_encode(FX25_MODE_AUTO, frame, sizeof frame, fx);
+    CHECK(fx_len > FX25_TAG_BYTES);
+
+    /* Build bit stream: 30 flags + FX.25 packet + 4 trailing flags. */
+    uint8_t stream[320];
+    memset(stream, 0x7E, 30);
+    memcpy(stream + 30, fx, fx_len);
+    memset(stream + 30 + fx_len, 0x7E, 4);
+    size_t nbits = (30u + fx_len + 4u) * 8u;
+
+    /* 1) Clean FX.25 at 1200 baud: decoded cleanly and reported ONCE (deduped against HDLC). */
+    sim_cfg_t c12 = SIM_CFG_DEFAULT(48000.0f);
+    size_t n = sim_build_bits(&c12, stream, nbits, g_sig, MAXS);
+    CHECK(n > 0u && n < MAXS);
+
+    static modem_rx_t rx;
+    g_nrec = 0;
+    modem_rx_cb_t cb = { .frame = on_frame, .dcd = NULL, .ctx = NULL };
+    modem_rx_init(&rx, 48000.0f, MODEM_SPEED_1200, &cb);
+    for (size_t i = 0; i < n; i += 48u) {
+        modem_rx_process(&rx, g_sig + i, n - i < 48u ? n - i : 48u);
+    }
+    size_t good = 0;
+    for (size_t i = 0; i < g_nrec; i++) {
+        if (g_rec[i].ok && g_rec[i].len == sizeof frame &&
+            memcmp(g_rec[i].d, frame, sizeof frame) == 0) {
+            good++;
+        }
+    }
+    CHECK_EQ_INT(good, 1);
+    modem_rx_stats_t st;
+    modem_rx_get_stats(&rx, &st);
+    CHECK(st.fx25_ok >= 1u);
+
+    /* 2) Corrupted FX.25 (6 bytes flipped inside data -> plain HDLC fails, RS recovers). */
+    for (int e = 0; e < 6; e++) {
+        stream[30u + FX25_TAG_BYTES + 20u + (size_t)e * 3u] ^= 0x5Au;
+    }
+    n = sim_build_bits(&c12, stream, nbits, g_sig, MAXS);
+    g_nrec = 0;
+    modem_rx_reset(&rx);
+    modem_rx_stats_t st_after_reset;
+    modem_rx_get_stats(&rx, &st_after_reset);
+    CHECK_EQ_INT(st_after_reset.fx25_ok, st.fx25_ok); /* reset keeps stats */
+
+    for (size_t i = 0; i < n; i += 48u) {
+        modem_rx_process(&rx, g_sig + i, n - i < 48u ? n - i : 48u);
+    }
+    good = 0;
+    for (size_t i = 0; i < g_nrec; i++) {
+        if (g_rec[i].ok && g_rec[i].len == sizeof frame &&
+            memcmp(g_rec[i].d, frame, sizeof frame) == 0) {
+            good++;
+        }
+    }
+    CHECK_EQ_INT(good, 1);
+    modem_rx_get_stats(&rx, &st);
+    CHECK(st.fx25_err_bytes >= 6u);
+}
+
 int main(void)
 {
     test_bpf_on_48k_44k();
@@ -1084,5 +1155,6 @@ int main(void)
     test_channel_layout();
     test_sizeof_union();
     test_set_speed_roundtrip();
+    test_fx25_clean_dedup_and_error_recovery();
     return test_summary("test_modem_rx");
 }

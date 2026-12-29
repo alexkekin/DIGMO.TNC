@@ -21,6 +21,7 @@ typedef enum {
     SET_DUPLEX,
     SET_M17_CAN,
     SET_M17_TX_INVERT,
+    SET_FX25,
     SET_COUNT
 } setting_id_t;
 

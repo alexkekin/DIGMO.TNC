@@ -248,7 +248,7 @@ static void test_get_all_values_order(void)
         CHECK(g_fr[k].d[0] == first[k]);
     }
     CHECK(FRAME_IS(0, 0x06, 0x7B, 0x02, 0x01));
-    CHECK(FRAME_IS(1, 0x06, 0x28, '2', '.', '3', '.', '0'));
+    CHECK(FRAME_IS(1, 0x06, 0x28, '2', '.', '4', '.', '0'));
     CHECK(FRAME_IS(2, 0x06, 0x29, 'D', 'I', 'G', 'M', 'O', '.', 'T', 'N', 'C', '.', 'V', '.', '1',
                    '.', '0'));
     CHECK(g_fr[3].len == 25u && memcmp(&g_fr[3].d[1], "0123456789ABCDEF01234567", 24) == 0);
@@ -647,7 +647,7 @@ static void test_meter_ops_and_results(void)
     REQ(0, 0xC8, 0x99);
     CHECK(g_nfr == 0u && g_ops.n == 0u && g_h.unknown == 1u);
 
-    CHECK(strcmp(KISS_HW_FW_VERSION, "2.3.0") == 0);
+    CHECK(strcmp(KISS_HW_FW_VERSION, "2.4.0") == 0);
 }
 
 static void test_m17_params(void)
@@ -773,6 +773,27 @@ static void test_bt_commands(void)
     CHECK(FRAME_IS(0, 0x06, 0xCA, 0x03, 0x02, 0x00));
 }
 
+static void test_fx25_cfg(void)
+{
+    setup();
+    REQ(0, KISS_HW_FX25, KISS_HW_FX25_GET);
+    CHECK(FRAME_IS(0, 0x06, 0xCB, 0x01, TNC_FX25_OFF));
+    REQ(0, KISS_HW_FX25, KISS_HW_FX25_SET, TNC_FX25_AUTO);
+    CHECK(g_set.hw.fx25_mode == TNC_FX25_AUTO);
+    CHECK(FRAME_IS(0, 0x06, 0xCB, 0x01, TNC_FX25_AUTO));
+    REQ(0, KISS_HW_FX25, KISS_HW_FX25_SET, TNC_FX25_64);
+    CHECK(g_set.hw.fx25_mode == TNC_FX25_64);
+    CHECK(FRAME_IS(0, 0x06, 0xCB, 0x01, TNC_FX25_64));
+    /* Invalid value clamps to OFF. */
+    REQ(0, KISS_HW_FX25, KISS_HW_FX25_SET, 0x77);
+    CHECK(g_set.hw.fx25_mode == TNC_FX25_OFF);
+    CHECK(FRAME_IS(0, 0x06, 0xCB, 0x01, TNC_FX25_OFF));
+    /* Truncated SET -> short_req, no reply. */
+    uint32_t sh = g_h.short_req;
+    REQ(0, KISS_HW_FX25, KISS_HW_FX25_SET);
+    CHECK(g_nfr == 0u && g_h.short_req == sh + 1u);
+}
+
 int main(void)
 {
     test_get_input_gain();
@@ -809,6 +830,7 @@ int main(void)
     test_boot_unknown_sub();
     test_meter_ops_and_results();
     test_m17_params();
+    test_fx25_cfg();
     test_op_queue_full();
     test_stream_stop_retried();
     if (g_failures) {

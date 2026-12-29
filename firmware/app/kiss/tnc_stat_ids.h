@@ -107,6 +107,12 @@ enum {
     TNC_STAT_BT_DROP_FULL,
     TNC_STAT_BT_LINK_STALLS,
     TNC_STAT_BT_UART_ERRORS,
+    /* FX.25 FEC counters (appended in v2.4.0) */
+    TNC_STAT_RX_FX25_OK,
+    TNC_STAT_RX_FX25_ERR_BYTES,
+    TNC_STAT_RX_FX25_BAD,
+    TNC_STAT_TX_FX25_SENT,
+    TNC_STAT_TX_FX25_FALLBACK,
     TNC_STAT_COUNT /* one past the last id */
 };
 

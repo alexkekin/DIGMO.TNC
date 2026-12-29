@@ -44,6 +44,7 @@ static void test_ids_unique_and_count(void)
         CHECK(g_out[i].id == i + 1u);
     }
     CHECK(TNC_STAT_COUNT - 1u >= 45u); /* every counter of both structs plus uptime and gain */
+    CHECK(TNC_STAT_COUNT - 1u <= 120u); /* fits inside 3 KISS stats frames (40 * 3) */
 }
 
 static void test_values(void)
@@ -60,6 +61,11 @@ static void test_values(void)
     g_m.rx_bad[2] = 2u;
     g_m.rx_good[3] = 8u;
     g_m.rx_bad[3] = 1u;
+    g_m.rx_fx25_ok = 21u;
+    g_m.rx_fx25_err_bytes = 33u;
+    g_m.rx_fx25_bad = 4u;
+    g_m.tx.fx25_sent = 17u;
+    g_m.tx.fx25_fallback = 2u;
     g_m.stack_idle = 99u;
     g_k.link.sent = 9u;
     g_k.host.bad_escape = 2u;
@@ -80,6 +86,11 @@ static void test_values(void)
     CHECK(value_of(n, TNC_STAT_RX_BAD_9600) == 2u);
     CHECK(value_of(n, TNC_STAT_RX_GOOD_M17) == 8u);
     CHECK(value_of(n, TNC_STAT_RX_BAD_M17) == 1u);
+    CHECK(value_of(n, TNC_STAT_RX_FX25_OK) == 21u);
+    CHECK(value_of(n, TNC_STAT_RX_FX25_ERR_BYTES) == 33u);
+    CHECK(value_of(n, TNC_STAT_RX_FX25_BAD) == 4u);
+    CHECK(value_of(n, TNC_STAT_TX_FX25_SENT) == 17u);
+    CHECK(value_of(n, TNC_STAT_TX_FX25_FALLBACK) == 2u);
     CHECK(value_of(n, TNC_STAT_STACK_IDLE) == 99u);
     CHECK(value_of(n, TNC_STAT_LINK_SENT) == 9u);
     CHECK(value_of(n, TNC_STAT_HOST_BAD_ESCAPE) == 2u);
@@ -176,7 +187,7 @@ static diag_store_t make_store(void)
 
 static void test_stat_count(void)
 {
-    CHECK(TNC_STAT_COUNT == 94);
+    CHECK(TNC_STAT_COUNT == 99);
     CHECK(TNC_STAT_STAGE_BPF == 78);
     CHECK(TNC_STAT_STAGE_300 == 80);
     CHECK(TNC_STAT_RX_GOOD_9600 == 81);

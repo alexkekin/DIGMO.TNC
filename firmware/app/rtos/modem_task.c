@@ -49,7 +49,7 @@ static bool ptt_on;
  * every field) and the PGA step in use. */
 static tnc_hw_t applied = {
     .input_gain = 0xFFu, .input_twist = INT8_MIN, .output_twist = 0xFFu, .ptt_channel = 0xFFu,
-    .modem_type = TNC_MODEM_1200, .m17_can = 0xFFu, .m17_tx_invert = 0xFFu
+    .modem_type = TNC_MODEM_1200, .m17_can = 0xFFu, .m17_tx_invert = 0xFFu, .fx25_mode = 0xFFu
 };
 
 static modem_speed_t hw_speed(uint8_t modem_type)
@@ -236,6 +236,14 @@ static void cycle_counter_on(void)
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 }
 
+static void on_fx25_raw(void *ctx, const uint8_t *cw, uint8_t n, uint8_t k, uint8_t nroots)
+{
+    (void)ctx;
+    if (!modem_tx_rx_muted(&tx) && !loopback_active(&lb)) {
+        (void)io_task_post_fx25(cw, n, k, nroots);
+    }
+}
+
 static void update_slow_stats(void)
 {
     modem_rx_stats_t rs;
@@ -244,6 +252,8 @@ static void update_slow_stats(void)
     modem_task_stats.peak = adc_level_take_peak(&level);
     modem_task_stats.rx_dropped = rs.dropped;
     modem_task_stats.rx_duplicates = rs.duplicates;
+    io_task_get_fx25_stats(&modem_task_stats.rx_fx25_ok, &modem_task_stats.rx_fx25_err_bytes,
+                           &modem_task_stats.rx_fx25_bad);
     modem_task_stats.dac_underruns = audio_io_dac_underruns();
     modem_task_stats.stack_modem = (uint16_t)uxTaskGetStackHighWaterMark(NULL);
     modem_task_stats.stack_io = (uint16_t)uxTaskGetStackHighWaterMark((TaskHandle_t)ioHandle);
@@ -305,6 +315,10 @@ static void apply_hw(void)
         modem_tx_set_m17_cfg(&tx, h.m17_can, h.m17_tx_invert != 0u);
         applied.m17_can = h.m17_can;
         applied.m17_tx_invert = h.m17_tx_invert;
+    }
+    if (h.fx25_mode != applied.fx25_mode) {
+        modem_tx_set_fx25(&tx, h.fx25_mode);
+        applied.fx25_mode = h.fx25_mode;
     }
     applied.passall = h.passall;
 }
@@ -621,6 +635,7 @@ void modem_task_run(void)
     const modem_speed_t sp0 = hw_speed(h0.modem_type);
     applied.modem_type = h0.modem_type;
     modem_rx_init(&rx, SAMPLE_RATE_HZ, sp0, &rx_cb);
+    modem_rx_set_fx25_raw_cb(&rx, on_fx25_raw, NULL);
     modem_rx_set_clock(&rx, dwt_clock); /* stage profile (instrumentation) */
     modem_tx_init(&tx, SAMPLE_RATE_HZ, sp0, &src, DWT->CYCCNT);
     audio_io_start(xTaskGetCurrentTaskHandle(), speed_rx_source(sp0)); /* the stored settings apply

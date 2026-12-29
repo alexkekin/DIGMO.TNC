@@ -100,6 +100,11 @@ static uint32_t stat_raw(unsigned id, const modem_task_stats_t *m, const kiss_st
     case TNC_STAT_BT_DROP_FULL:         return k->bt_drop_full;
     case TNC_STAT_BT_LINK_STALLS:       return k->bt_link_stalls;
     case TNC_STAT_BT_UART_ERRORS:       return k->bt_uart_errors;
+    case TNC_STAT_RX_FX25_OK:           return m->rx_fx25_ok;
+    case TNC_STAT_RX_FX25_ERR_BYTES:    return m->rx_fx25_err_bytes;
+    case TNC_STAT_RX_FX25_BAD:          return m->rx_fx25_bad;
+    case TNC_STAT_TX_FX25_SENT:         return m->tx.fx25_sent;
+    case TNC_STAT_TX_FX25_FALLBACK:     return m->tx.fx25_fallback;
     default:                            return 0u;
     }
 }

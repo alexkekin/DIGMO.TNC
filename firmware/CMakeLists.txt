@@ -66,6 +66,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     app/modem/decim4.c
     app/modem/bpf_fir.c
     app/modem/hdlc.c
+    app/modem/rs.c
+    app/modem/fx25.c
     app/modem/afsk_sine.c
     app/modem/afsk_mod.c
     app/modem/afsk_demod.c
@@ -127,6 +129,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 set_source_files_properties(
     app/modem/decim4.c
     app/modem/hdlc.c
+    app/modem/rs.c
+    app/modem/fx25.c
     app/modem/afsk_sine.c
     app/modem/afsk_mod.c
     app/modem/afsk_demod.c

@@ -32,8 +32,10 @@
 #include "bpf_fir.h"
 #include "decim4.h"
 #include "fsk9600_demod.h"
+#include "fx25.h"
 #include "hdlc.h"
 #include "m17_demod.h"
+#include "rs.h"
 
 /* Modem speed (0: 1200 baud, 1: 300 baud, 2: 9600 baud G3RUH, 3: M17 Packet). */
 typedef enum {
@@ -97,8 +99,11 @@ typedef struct {
 } modem_rx_cb_t;
 
 typedef struct {
-    uint32_t dropped;    /* bad-FCS frames not reported (no DCD, or shadowed by a good one) */
-    uint32_t duplicates; /* good frames not reported because an equal one was reported */
+    uint32_t dropped;        /* bad-FCS frames not reported (no DCD, or shadowed by a good one) */
+    uint32_t duplicates;     /* good frames not reported because an equal one was reported */
+    uint32_t fx25_ok;        /* FX.25 codewords decoded cleanly (including 0-error fast path) */
+    uint32_t fx25_err_bytes; /* cumulative byte errors corrected by Reed-Solomon */
+    uint32_t fx25_bad;       /* FX.25 tag matches whose RS codeword was uncorrectable */
 } modem_rx_stats_t;
 
 struct modem_rx;
@@ -106,6 +111,7 @@ struct modem_rx;
 /* One slicer of one demod with its HDLC receiver. */
 typedef struct {
     hdlc_rx_t hdlc;
+    fx25_rx_t fx25;
     struct modem_rx *rx;
     const afsk_demod_t *demod;
     uint32_t good_t;      /* sample index when this channel last closed a good frame */
@@ -156,6 +162,8 @@ typedef struct modem_rx {
         m17_demod_t m17;
     } u;
     modem_rx_chan_t ch[MODEM_RX_MAX_CHAN];
+    hdlc_rx_t fx25_hdlc;     /* dedicated post-RS HDLC extractor (never clobbers live ch->hdlc) */
+    rs_scratch_t rs_scratch; /* shared RS decoder workspace (kept off the RTOS stack) */
     modem_rx_recent_t recent[MODEM_RX_RECENT];
     modem_rx_cb_t cb;
     modem_rx_stats_t stats;
@@ -181,6 +189,8 @@ typedef struct modem_rx {
     void *level_ctx;
     modem_rx_bpf_fn bpf_fn; /* optional per-chunk band-pass / meter hook */
     void *bpf_ctx;
+    fx25_raw_cb fx25_raw_cb; /* optional async RS handoff (NULL = decode in modem_rx) */
+    void *fx25_raw_ctx;
     modem_rx_clock_fn clock; /* NULL: no stage profile */
     modem_rx_prof_t prof;
 } modem_rx_t;
@@ -214,6 +224,9 @@ void modem_rx_set_level_hook(modem_rx_t *rx, modem_rx_level_fn fn, void *ctx);
 
 /* Optional hook called per chunk with band-pass (1200) or HPF decimated (300) samples. */
 void modem_rx_set_bpf_hook(modem_rx_t *rx, modem_rx_bpf_fn fn, void *ctx);
+
+/* Optional raw FX.25 codeword handoff callback (NULL = decode synchronously inside modem_rx). */
+void modem_rx_set_fx25_raw_cb(modem_rx_t *rx, fx25_raw_cb cb, void *ctx);
 
 /* Re-initialise the receiver for the current speed (keeping BPF taps and demod constants)
  * while preserving statistics, input twist, level/BPF hooks and profile clock. */

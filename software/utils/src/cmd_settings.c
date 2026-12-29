@@ -46,6 +46,21 @@ static const uint8_t k_kiss_get[] = {
     KISS_HW_GET_DUPLEX,
 };
 
+static int fx25_get(link_t *l, int timeout_ms, int *mode)
+{
+    const uint8_t req[] = {KISS_HW_FX25, KISS_HW_FX25_GET};
+    link_frame_t f;
+    int st = link_request(l, 0, req, sizeof req, KISS_HW_FX25, KISS_HW_FX25_GET, &f, timeout_ms);
+    if (st != LINK_OK) {
+        return st;
+    }
+    if (f.len < 3) {
+        return LINK_IO;
+    }
+    *mode = f.data[2];
+    return LINK_OK;
+}
+
 static int m17_get(link_t *l, int timeout_ms, int *can, int *tx_invert)
 {
     const uint8_t req[] = {KISS_HW_M17, KISS_HW_M17_GET};
@@ -107,6 +122,13 @@ int settings_read(link_t *l, const cmd_ctx_t *c, int raw[SET_COUNT])
         } else {
             raw[SET_M17_CAN] = -1;
             raw[SET_M17_TX_INVERT] = -1;
+        }
+        /* FX.25 (0xCB): optional on older firmware (timeout -> -1, hidden in get). */
+        st = fx25_get(l, c->timeout_ms, &raw[SET_FX25]);
+        if (st == LINK_TIMEOUT) {
+            raw[SET_FX25] = -1;
+        } else if (st != LINK_OK) {
+            return link_status_to_exit(st);
         }
     }
     for (size_t i = 0; i < sizeof k_audio_get / sizeof k_audio_get[0]; i++) {
@@ -396,6 +418,9 @@ static void print_get(FILE *out, const int raw[SET_COUNT], const bool has[SET_CO
         print_row(out, SET_M17_TX_INVERT, raw[SET_M17_TX_INVERT], has[SET_M17_TX_INVERT],
                   asked[SET_M17_TX_INVERT]);
     }
+    if (raw[SET_FX25] >= 0) {
+        print_row(out, SET_FX25, raw[SET_FX25], has[SET_FX25], asked[SET_FX25]);
+    }
 
     fprintf(out, "\nAudio\n");
     for (int id = SET_INPUT_GAIN; id <= SET_PTT; id++) {
@@ -551,6 +576,18 @@ int cmd_set(link_t *l, const cmd_ctx_t *c, FILE *out, int argc, char **argv)
         if (s->id == SET_M17_TX_INVERT) {
             want_inv = true;
             req_inv = s->raw;
+            has[s->id] = true;
+            asked[s->id] = s->raw;
+            continue;
+        }
+        if (s->id == SET_FX25) {
+            const uint8_t req[] = {KISS_HW_FX25, KISS_HW_FX25_SET, (uint8_t)s->raw};
+            link_frame_t f;
+            st = link_request(l, 0, req, sizeof req, KISS_HW_FX25, KISS_HW_FX25_GET, &f,
+                              c->timeout_ms);
+            if (st != LINK_OK) {
+                return link_status_to_exit(st);
+            }
             has[s->id] = true;
             asked[s->id] = s->raw;
             continue;

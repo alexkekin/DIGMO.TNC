@@ -48,6 +48,11 @@ int main(void)
             {TNC_STAT_RX_GOOD_M17, "rx_good_m17", 0},
             {TNC_STAT_RX_BAD_M17, "rx_bad_m17", 0},
             {TNC_STAT_STAGE_M17, "stage_m17", 1},
+            {TNC_STAT_RX_FX25_OK, "rx_fx25_ok", 0},
+            {TNC_STAT_RX_FX25_ERR_BYTES, "rx_fx25_err_bytes", 0},
+            {TNC_STAT_RX_FX25_BAD, "rx_fx25_bad", 0},
+            {TNC_STAT_TX_FX25_SENT, "tx_fx25_sent", 0},
+            {TNC_STAT_TX_FX25_FALLBACK, "tx_fx25_fallback", 0},
         };
         CHECK(TNC_STAT_SAFE_MODE == 58 && TNC_STAT_SAFE_ADDR == 73 && TNC_STAT_NORMAL_UPTIME_MS == 77);
         for (size_t i = 0; i < sizeof d / sizeof d[0]; i++) {
@@ -71,7 +76,8 @@ int main(void)
                      id != TNC_STAT_RX_GOOD_M17 && id != TNC_STAT_RX_BAD_M17 &&
                      id != TNC_STAT_BT_TX_SENT && id != TNC_STAT_BT_RX_BYTES &&
                      id != TNC_STAT_BT_DROP_FULL && id != TNC_STAT_BT_LINK_STALLS &&
-                     id != TNC_STAT_BT_UART_ERRORS);
+                     id != TNC_STAT_BT_UART_ERRORS &&
+                     id < TNC_STAT_RX_FX25_OK);
         CHECK((a->kind == STAT_GAUGE) == gauge);
         for (int j = id + 1; j < TNC_STAT_COUNT; j++) {
             const stat_info_t *b = stat_info((uint8_t)j);

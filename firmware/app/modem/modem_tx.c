@@ -121,6 +121,23 @@ static void start_tail(modem_tx_t *tx)
  * The frame is popped as soon as its last byte is encoded (the closing flag needs no data). */
 static bool load_chunk(modem_tx_t *tx)
 {
+    if (tx->fx25_active) {
+        if (tx->fx25_pos >= tx->fx25_bits) {
+            tx->fx25_active = false;
+            return false;
+        }
+        size_t rem_bits = tx->fx25_bits - tx->fx25_pos;
+        size_t max_bits = sizeof tx->chunk * 8u;
+        size_t nbits = rem_bits < max_bits ? rem_bits : max_bits;
+        size_t nbytes = (nbits + 7u) >> 3;
+        memcpy(tx->chunk, tx->fx25_buf + (tx->fx25_pos >> 3), nbytes);
+        tx->fx25_pos += nbits;
+        if (tx->fx25_pos >= tx->fx25_bits) {
+            tx->fx25_active = false;
+        }
+        load(tx, tx->chunk, nbits);
+        return true;
+    }
     size_t nbits = hdlc_tx_stream_next(&tx->stream, tx->chunk, sizeof tx->chunk * 8u);
     if (tx->src_held && hdlc_tx_stream_frame_done(&tx->stream)) {
         tx->src_held = false;
@@ -211,6 +228,22 @@ static void next_frame(modem_tx_t *tx)
             tx->src.pop(tx->src.ctx);
             tx->stats.encode_errors++;
             continue;
+        }
+        if (tx->fx25_mode != (uint8_t)FX25_MODE_OFF) {
+            size_t fx_bytes = fx25_tx_encode((fx25_mode_t)tx->fx25_mode, data, len, tx->fx25_buf);
+            if (fx_bytes > 0u) {
+                tx->src.pop(tx->src.ctx); /* copied into fx25_buf */
+                tx->fx25_active = true;
+                tx->fx25_bits = fx_bytes * 8u;
+                tx->fx25_pos = 0u;
+                tx->burst_frames++;
+                tx->stats.frames_sent++;
+                tx->stats.fx25_sent++;
+                tx->seg = SEG_FRAME;
+                (void)load_chunk(tx);
+                return;
+            }
+            tx->stats.fx25_fallback++;
         }
         /* The frame stays at the head of the FIFO until its last byte is encoded. */
         hdlc_tx_stream_begin(&tx->stream, data, len, 1u, 1u);
@@ -575,4 +608,9 @@ void modem_tx_set_m17_cfg(modem_tx_t *tx, uint8_t can, bool tx_invert)
     if (tx->speed == (uint8_t)MODEM_SPEED_M17) {
         m17_mod_set_cfg(&tx->mod.m17, tx->m17_can, tx->m17_tx_invert);
     }
+}
+
+void modem_tx_set_fx25(modem_tx_t *tx, uint8_t mode)
+{
+    tx->fx25_mode = mode <= (uint8_t)FX25_MODE_AUTO ? mode : (uint8_t)FX25_MODE_OFF;
 }

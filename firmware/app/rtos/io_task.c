@@ -19,6 +19,9 @@
 #include "diag_board.h"
 #include "digi.h"
 #include "frame_pool.h"
+#include "hdlc.h"
+#include "rs.h"
+#include "crc16.h"
 #include "heartbeat.h"
 #include "indicator.h"
 #include "kiss_reply.h"
@@ -135,6 +138,128 @@ static uint8_t active_req_src = (uint8_t)LINK_USB;
 
 /* Written only by the modem task. */
 static volatile uint32_t frames_queued;
+static volatile uint32_t fx25_ok_cnt, fx25_err_cnt, fx25_bad_cnt;
+
+/* Async FX.25 RS decoding queue (modem -> io): keeps 0.5-4.7 ms RS work out of 1 ms DSP.
+ * With 2 slots (1 in-flight), redundant copies from extra slicers arriving while the first
+ * is queued/decoding are dropped without wasting CPU. */
+#define FX25_Q_LEN 2u
+typedef struct {
+    uint8_t cw[RS_MAX_N];
+    uint8_t n;
+    uint8_t k;
+    uint8_t nroots;
+} fx25_job_t;
+static fx25_job_t fx25_jobs[FX25_Q_LEN];
+static volatile uint8_t fx25_head, fx25_tail;
+static rs_scratch_t fx25_scratch;
+static hdlc_rx_t fx25_hdlc;
+
+#define FX25_DEDUP_N 8u
+typedef struct {
+    uint32_t tick_ms;
+    uint16_t len;
+    uint16_t fcs;
+} fx25_recent_t;
+static fx25_recent_t fx25_recent[FX25_DEDUP_N];
+static uint8_t fx25_recent_next;
+
+static uint32_t fx25_dedup_ms(void)
+{
+    uint8_t mt = shared_hw.modem_type;
+    if (mt == TNC_MODEM_300) {
+        return 3500u;
+    }
+    if (mt == TNC_MODEM_9600) {
+        return 300u;
+    }
+    return 1200u;
+}
+
+static bool fx25_seen_recently(const uint8_t *frame, size_t len, uint32_t now, bool record_only)
+{
+    uint16_t fcs = crc16_fcs(frame, len);
+    uint32_t win = fx25_dedup_ms();
+    if (!record_only) {
+        for (unsigned i = 0u; i < FX25_DEDUP_N; i++) {
+            const fx25_recent_t *e = &fx25_recent[i];
+            if (e->len == len && e->fcs == fcs && (uint32_t)(now - e->tick_ms) <= win) {
+                return true;
+            }
+        }
+    }
+    fx25_recent_t *e = &fx25_recent[fx25_recent_next];
+    fx25_recent_next = (uint8_t)((fx25_recent_next + 1u) % FX25_DEDUP_N);
+    e->tick_ms = now;
+    e->len = (uint16_t)len;
+    e->fcs = fcs;
+    return false;
+}
+
+static uint32_t fx25_now_ms;
+static void on_fx25_hdlc_frame(void *ctx, const uint8_t *frame, size_t len, bool fcs_ok)
+{
+    (void)ctx;
+    if (!fcs_ok || len > KISS_MAX_DATA) {
+        return;
+    }
+    if (!fx25_seen_recently(frame, len, fx25_now_ms, false)) {
+        io_task_post_frame(0u, frame, len, true);
+    }
+}
+
+bool io_task_post_fx25(const uint8_t *cw, uint8_t n, uint8_t k, uint8_t nroots)
+{
+    if (cw == NULL || n == 0u || n > RS_MAX_N || k >= n) {
+        return false;
+    }
+    uint8_t h = fx25_head;
+    uint8_t next = (uint8_t)((h + 1u) % FX25_Q_LEN);
+    if (next == fx25_tail) {
+        return false;
+    }
+    memcpy(fx25_jobs[h].cw, cw, n);
+    fx25_jobs[h].n = n;
+    fx25_jobs[h].k = k;
+    fx25_jobs[h].nroots = nroots;
+    __DMB();
+    fx25_head = next;
+    if (ioHandle != NULL) {
+        xTaskNotifyGive((TaskHandle_t)ioHandle);
+    }
+    return true;
+}
+
+void io_task_get_fx25_stats(uint32_t *ok, uint32_t *err_bytes, uint32_t *bad)
+{
+    *ok = fx25_ok_cnt;
+    *err_bytes = fx25_err_cnt;
+    *bad = fx25_bad_cnt;
+}
+
+static void drain_fx25_jobs(uint32_t now)
+{
+    while (fx25_tail != fx25_head) {
+        uint8_t t = fx25_tail;
+        fx25_job_t *j = &fx25_jobs[t];
+        int errs = rs_decode(j->cw, j->n, j->nroots, &fx25_scratch);
+        if (errs < 0) {
+            fx25_bad_cnt++;
+        } else {
+            fx25_ok_cnt++;
+            fx25_err_cnt += (uint32_t)errs;
+            fx25_now_ms = now;
+            hdlc_rx_init(&fx25_hdlc, on_fx25_hdlc_frame, NULL);
+            for (size_t i = 0u; i < j->k; i++) {
+                for (int b = 0; b < 8; b++) {
+                    hdlc_rx_bit(&fx25_hdlc, (j->cw[i] >> b) & 1);
+                }
+            }
+        }
+        __DMB();
+        fx25_tail = (uint8_t)((t + 1u) % FX25_Q_LEN);
+    }
+}
 static volatile uint32_t drop_pool_full;
 
 /* Written only by the io task. */
@@ -591,6 +716,10 @@ static void take_rx_frames(uint32_t now)
 {
     uint8_t idx;
     while (xQueueReceive(rx_q, &idx, 0) == pdPASS) {
+        const frame_slot_t *sl = frame_pool_slot(&pool, idx);
+        if (sl->fcs_ok) {
+            (void)fx25_seen_recently(sl->data, sl->len, now, true);
+        }
         digi_offer(frame_pool_slot(&pool, idx), now);
         rx_ref[idx] = 0u;
         for (unsigned l = 0; l < LINK_COUNT; l++) {
@@ -769,6 +898,8 @@ void io_task_run(void)
             }
 
             drain_results();
+            take_rx_frames(now);
+            drain_fx25_jobs(now);
             take_rx_frames(now);
             kiss_link_poll(&links[LINK_USB].link, now);
             send_frames(LINK_USB, now);

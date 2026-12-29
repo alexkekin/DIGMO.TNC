@@ -102,6 +102,11 @@ static const stat_info_t table[] = {
     C(TNC_STAT_BT_DROP_FULL, "bt_drop_full"),
     C(TNC_STAT_BT_LINK_STALLS, "bt_link_stalls"),
     C(TNC_STAT_BT_UART_ERRORS, "bt_uart_errors"),
+    C(TNC_STAT_RX_FX25_OK, "rx_fx25_ok"),
+    C(TNC_STAT_RX_FX25_ERR_BYTES, "rx_fx25_err_bytes"),
+    C(TNC_STAT_RX_FX25_BAD, "rx_fx25_bad"),
+    C(TNC_STAT_TX_FX25_SENT, "tx_fx25_sent"),
+    C(TNC_STAT_TX_FX25_FALLBACK, "tx_fx25_fallback"),
 };
 
 _Static_assert(sizeof table / sizeof table[0] == TNC_STAT_COUNT,

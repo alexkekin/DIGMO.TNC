@@ -61,6 +61,15 @@ target_include_directories(test_hdlc PRIVATE ${APP_DIR}/modem ${APP_DIR}/ax25 ${
 target_link_libraries(test_hdlc PRIVATE m)
 add_test(NAME hdlc COMMAND test_hdlc)
 
+add_executable(test_rs test_rs.c ${APP_DIR}/modem/rs.c)
+target_include_directories(test_rs PRIVATE ${APP_DIR}/modem ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME rs COMMAND test_rs)
+
+add_executable(test_fx25 test_fx25.c ${APP_DIR}/modem/fx25.c ${APP_DIR}/modem/rs.c
+               ${APP_DIR}/modem/hdlc.c ${APP_DIR}/ax25/crc16.c)
+target_include_directories(test_fx25 PRIVATE ${APP_DIR}/modem ${APP_DIR}/ax25 ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME fx25 COMMAND test_fx25)
+
 add_executable(test_afsk_mod test_afsk_mod.c ${APP_DIR}/modem/afsk_sine.c ${APP_DIR}/modem/afsk_mod.c)
 target_include_directories(test_afsk_mod PRIVATE ${APP_DIR}/modem ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(test_afsk_mod PRIVATE m)
@@ -90,7 +99,8 @@ add_executable(test_modem_rx test_modem_rx.c sim.c ${APP_DIR}/modem/afsk_sine.c
                ${APP_DIR}/ax25/ax25_call.c ${APP_DIR}/modem/afsk_demod.c
                ${APP_DIR}/modem/fsk9600_demod.c ${APP_DIR}/modem/m17_fec.c
                ${APP_DIR}/modem/m17_bridge.c ${APP_DIR}/modem/m17_demod.c
-               ${APP_DIR}/modem/decim4.c ${APP_DIR}/modem/modem_rx.c ${APP_DIR}/modem/bpf_fir.c)
+               ${APP_DIR}/modem/decim4.c ${APP_DIR}/modem/modem_rx.c ${APP_DIR}/modem/bpf_fir.c
+               ${APP_DIR}/modem/rs.c ${APP_DIR}/modem/fx25.c)
 target_include_directories(test_modem_rx PRIVATE ${APP_DIR}/modem ${APP_DIR}/ax25 ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(test_modem_rx PRIVATE m)
 add_test(NAME modem_rx COMMAND test_modem_rx)
@@ -99,7 +109,8 @@ set(WAV_DECODE_SRCS wav.c tnc2.c wav_decode.c sim.c ${APP_DIR}/modem/afsk_sine.c
     ${APP_DIR}/modem/afsk_mod.c ${APP_DIR}/modem/hdlc.c ${APP_DIR}/ax25/crc16.c
     ${APP_DIR}/ax25/ax25_call.c ${APP_DIR}/modem/afsk_demod.c ${APP_DIR}/modem/fsk9600_demod.c
     ${APP_DIR}/modem/m17_fec.c ${APP_DIR}/modem/m17_bridge.c ${APP_DIR}/modem/m17_demod.c
-    ${APP_DIR}/modem/decim4.c ${APP_DIR}/modem/modem_rx.c ${APP_DIR}/modem/bpf_fir.c)
+    ${APP_DIR}/modem/decim4.c ${APP_DIR}/modem/modem_rx.c ${APP_DIR}/modem/bpf_fir.c
+    ${APP_DIR}/modem/rs.c ${APP_DIR}/modem/fx25.c)
 
 # Benchmark tool (not a ctest): wav_decode [-v] [-c channel] file.wav
 add_executable(wav_decode wav_decode_main.c ${WAV_DECODE_SRCS})
@@ -132,7 +143,8 @@ add_executable(test_autobaud test_autobaud.c sim.c ${APP_DIR}/modem/afsk_sine.c
                ${APP_DIR}/ax25/ax25_call.c ${APP_DIR}/modem/afsk_demod.c
                ${APP_DIR}/modem/fsk9600_demod.c ${APP_DIR}/modem/m17_fec.c
                ${APP_DIR}/modem/m17_bridge.c ${APP_DIR}/modem/m17_demod.c
-               ${APP_DIR}/modem/decim4.c ${APP_DIR}/modem/modem_rx.c ${APP_DIR}/modem/bpf_fir.c)
+               ${APP_DIR}/modem/decim4.c ${APP_DIR}/modem/modem_rx.c ${APP_DIR}/modem/bpf_fir.c
+               ${APP_DIR}/modem/rs.c ${APP_DIR}/modem/fx25.c)
 target_include_directories(test_autobaud PRIVATE ${APP_DIR}/modem ${APP_DIR}/ax25 ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(test_autobaud PRIVATE m)
 add_test(NAME autobaud COMMAND test_autobaud)
@@ -170,6 +182,7 @@ add_executable(test_modem_tx test_modem_tx.c sim.c ${APP_DIR}/modem/afsk_sine.c
                ${APP_DIR}/modem/hdlc.c ${APP_DIR}/ax25/crc16.c ${APP_DIR}/ax25/ax25_call.c
                ${APP_DIR}/modem/afsk_demod.c ${APP_DIR}/modem/fsk9600_demod.c
                ${APP_DIR}/modem/decim4.c ${APP_DIR}/modem/modem_rx.c ${APP_DIR}/modem/bpf_fir.c
+               ${APP_DIR}/modem/rs.c ${APP_DIR}/modem/fx25.c
                ${APP_DIR}/modem/modem_tx.c ${APP_DIR}/mac/csma.c)
 target_include_directories(test_modem_tx PRIVATE ${APP_DIR}/modem ${APP_DIR}/ax25 ${APP_DIR}/kiss
                            ${APP_DIR}/mac ${CMAKE_CURRENT_SOURCE_DIR})
@@ -232,6 +245,7 @@ add_executable(test_loopback test_loopback.c sim.c ${APP_DIR}/modem/afsk_sine.c
                ${APP_DIR}/modem/hdlc.c ${APP_DIR}/ax25/crc16.c ${APP_DIR}/ax25/ax25_call.c
                ${APP_DIR}/modem/afsk_demod.c ${APP_DIR}/modem/fsk9600_demod.c
                ${APP_DIR}/modem/decim4.c ${APP_DIR}/modem/modem_rx.c ${APP_DIR}/modem/bpf_fir.c
+               ${APP_DIR}/modem/rs.c ${APP_DIR}/modem/fx25.c
                ${APP_DIR}/modem/modem_tx.c ${APP_DIR}/mac/csma.c ${APP_DIR}/modem/loopback.c)
 target_include_directories(test_loopback PRIVATE ${APP_DIR}/modem ${APP_DIR}/ax25 ${APP_DIR}/kiss
                            ${APP_DIR}/mac ${CMAKE_CURRENT_SOURCE_DIR})

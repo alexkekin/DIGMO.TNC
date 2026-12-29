@@ -19,7 +19,7 @@
 
 #define KISS_HW_API_VERSION 0x0201u
 #define KISS_HW_CAPS        0x0806u /* EEPROM_SAVE | ADJUST_INPUT | FIRMWARE_VERSION */
-#define KISS_HW_FW_VERSION  "2.3.0"
+#define KISS_HW_FW_VERSION  "2.4.0"
 #define KISS_HW_HW_VERSION  "DIGMO.TNC.V.1.0"
 #define KISS_HW_SERIAL_LEN  24u
 #define KISS_HW_STATS_PER_FRAME 40u
@@ -74,7 +74,8 @@ enum {
     KISS_HW_BOOT = 0xC7,         /* ours: 01 enter the bootloader */
     KISS_HW_METER = 0xC8,        /* ours: 00 stop, 01 start, 02 get */
     KISS_HW_M17 = 0xC9,          /* ours: 01 get, 02 set <can> <tx_invert> */
-    KISS_HW_BT = 0xCA            /* ours: 01 status, 02 set enable, 03 bridge <1=app,2=eeprom,3=flash> */
+    KISS_HW_BT = 0xCA,           /* ours: 01 status, 02 set enable, 03 bridge <1=app,2=eeprom,3=flash> */
+    KISS_HW_FX25 = 0xCB          /* ours: 01 get, 02 set <mode: 0=off,1=16,2=32,3=64,4=auto> */
 };
 
 /* Mobilinkd extended (0xC1) subcommands and modem types. */
@@ -94,6 +95,12 @@ enum {
 enum {
     KISS_HW_M17_GET = 0x01, /* reply: C9 01 <can> <tx_invert> */
     KISS_HW_M17_SET = 0x02  /* C9 02 <can> <tx_invert>; reply: C9 01 <can> <tx_invert> */
+};
+
+/* KISS_HW_FX25 subcommands. */
+enum {
+    KISS_HW_FX25_GET = 0x01, /* reply: CB 01 <mode> */
+    KISS_HW_FX25_SET = 0x02  /* CB 02 <mode>; reply: CB 01 <mode> */
 };
 
 /* KISS_HW_METER subcommands and status bytes. */

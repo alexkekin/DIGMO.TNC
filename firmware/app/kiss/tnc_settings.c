@@ -25,6 +25,7 @@ void tnc_settings_defaults(tnc_settings_t *s)
     s->hw.m17_tx_invert = 0u;
     s->hw.digi_enable = 0u;
     s->hw.bt_enable = 1u;
+    s->hw.fx25_mode = TNC_FX25_OFF;
     memset(&s->hw.digi_call, 0, sizeof s->hw.digi_call);
 }
 
@@ -53,6 +54,9 @@ void tnc_hw_clamp(tnc_hw_t *hw)
     hw->m17_tx_invert = hw->m17_tx_invert != 0u;
     hw->digi_enable = hw->digi_enable != 0u;
     hw->bt_enable = hw->bt_enable != 0u;
+    if (hw->fx25_mode > TNC_FX25_MAX) {
+        hw->fx25_mode = TNC_FX25_OFF;
+    }
     if (!ax25_call_valid(&hw->digi_call)) {
         memset(&hw->digi_call, 0, sizeof hw->digi_call);
     }
@@ -88,6 +92,7 @@ void tnc_rec_encode(const tnc_settings_t *s, uint32_t seq, uint8_t out[TNC_REC_S
     *p++ = s->hw.m17_tx_invert;
     *p++ = s->hw.digi_enable;
     *p++ = s->hw.bt_enable ? 0u : 1u; /* byte 35: bt_disable (0 = enabled by default for legacy v2) */
+    *p++ = s->hw.fx25_mode;           /* byte 36: fx25_mode (0 = off for legacy v2) */
     uint16_t c = crc16_fcs(out, CRC_OFF);
     out[CRC_OFF] = (uint8_t)c;
     out[CRC_OFF + 1u] = (uint8_t)(c >> 8);
@@ -128,6 +133,7 @@ bool tnc_rec_decode(const uint8_t in[TNC_REC_SIZE], tnc_settings_t *s, uint32_t 
     s->hw.m17_tx_invert = *p++;
     s->hw.digi_enable = *p++;
     s->hw.bt_enable = (*p++ == 0u) ? 1u : 0u; /* byte 35: bt_disable */
+    s->hw.fx25_mode = *p++;                   /* byte 36: fx25_mode */
     tnc_hw_clamp(&s->hw);
     return true;
 }

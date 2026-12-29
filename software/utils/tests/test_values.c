@@ -53,6 +53,11 @@ int main(void)
     check_parse("m17-can=15", SET_M17_CAN, 15);
     check_parse("m17-tx-invert=on", SET_M17_TX_INVERT, 1);
     check_parse("m17-tx-invert=off", SET_M17_TX_INVERT, 0);
+    check_parse("fx25=off", SET_FX25, 0);
+    check_parse("fx25=16", SET_FX25, 1);
+    check_parse("fx25=32", SET_FX25, 2);
+    check_parse("fx25=64", SET_FX25, 3);
+    check_parse("fx25=auto", SET_FX25, 4);
     check_parse("input-gain=3", SET_INPUT_GAIN, 3);
     check_parse("input-twist=-3", SET_INPUT_TWIST, -3);
     check_parse("output-gain=200", SET_OUTPUT_GAIN, 200);
@@ -71,6 +76,8 @@ int main(void)
     check_reject("m17-can=16");
     check_reject("m17-can=-1");
     check_reject("m17-tx-invert=yes");
+    check_reject("fx25=8");
+    check_reject("fx25=on");
     check_reject("input-gain=5");
     check_reject("input-twist=10");
     check_reject("output-gain=256");
@@ -91,6 +98,11 @@ int main(void)
     CHECK_FMT(SET_M17_CAN, 7, "7");
     CHECK_FMT(SET_M17_TX_INVERT, 0, "off");
     CHECK_FMT(SET_M17_TX_INVERT, 1, "on");
+    CHECK_FMT(SET_FX25, 0, "off");
+    CHECK_FMT(SET_FX25, 1, "16");
+    CHECK_FMT(SET_FX25, 2, "32");
+    CHECK_FMT(SET_FX25, 3, "64");
+    CHECK_FMT(SET_FX25, 4, "auto");
     CHECK_FMT(SET_INPUT_GAIN, 3, "3 (x-15)");
     CHECK_FMT(SET_INPUT_TWIST, 5, "+5 dB");
     CHECK_FMT(SET_OUTPUT_GAIN, 200, "200 (-5.5 dB)");

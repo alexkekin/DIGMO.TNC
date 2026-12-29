@@ -73,6 +73,12 @@ static void reply_m17_cfg(kiss_hw_t *h, uint8_t port)
     reply(h, port, d, sizeof d);
 }
 
+static void reply_fx25_cfg(kiss_hw_t *h, uint8_t port)
+{
+    const uint8_t d[3] = { KISS_HW_FX25, KISS_HW_FX25_GET, h->set->hw.fx25_mode };
+    reply(h, port, d, sizeof d);
+}
+
 /* KISS parameter GETs 0x21..0x25 of the port. */
 static void reply_param(kiss_hw_t *h, uint8_t port, uint8_t sub)
 {
@@ -388,6 +394,23 @@ static bool request_with_arg(kiss_hw_t *h, uint8_t port, const uint8_t *d, size_
             hw->m17_tx_invert = d[3];
             tnc_hw_clamp(hw);
             reply_m17_cfg(h, port);
+        } else {
+            h->unknown++;
+        }
+        return true;
+    case KISS_HW_FX25:
+        if (len < 2u) {
+            return false;
+        }
+        if (d[1] == KISS_HW_FX25_GET) {
+            reply_fx25_cfg(h, port);
+        } else if (d[1] == KISS_HW_FX25_SET) {
+            if (len < 3u) {
+                return false;
+            }
+            hw->fx25_mode = d[2];
+            tnc_hw_clamp(hw);
+            reply_fx25_cfg(h, port);
         } else {
             h->unknown++;
         }

@@ -27,10 +27,14 @@ static uint8_t chan_bit(const modem_rx_t *rx, const modem_rx_chan_t *ch)
     return (uint8_t)(1u << (unsigned)(ch - rx->ch));
 }
 
+static void on_fx25_hdlc_frame(void *ctx, const uint8_t *frame, size_t len, bool fcs_ok);
+static void on_fx25_cw(void *ctx, const uint8_t *data, size_t k, int err_bytes);
+
 static void on_bit(void *ctx, int bit)
 {
     modem_rx_chan_t *ch = ctx;
     hdlc_rx_bit(&ch->hdlc, bit);
+    fx25_rx_bit(&ch->fx25, bit, &ch->rx->rs_scratch);
 }
 
 static void report(modem_rx_t *rx, modem_speed_t speed, const uint8_t *frame, size_t len,
@@ -63,9 +67,8 @@ static bool good_twin(const modem_rx_t *rx, const modem_rx_chan_t *self)
 
 /* True if an equal frame was reported recently (the caller counts it); otherwise the
  * frame is remembered. */
-static bool seen_recently(modem_rx_t *rx, size_t len, uint16_t fcs)
+static bool seen_recently_win(modem_rx_t *rx, size_t len, uint16_t fcs, uint32_t win)
 {
-    uint32_t win = frame_window(rx, len);
     for (int i = 0; i < MODEM_RX_RECENT; i++) {
         const modem_rx_recent_t *e = &rx->recent[i];
         if (e->len == len && e->fcs == fcs && rx->t - e->t <= win) {
@@ -78,6 +81,11 @@ static bool seen_recently(modem_rx_t *rx, size_t len, uint16_t fcs)
     e->len = (uint16_t)len;
     e->fcs = fcs;
     return false;
+}
+
+static bool seen_recently(modem_rx_t *rx, size_t len, uint16_t fcs)
+{
+    return seen_recently_win(rx, len, fcs, frame_window(rx, len));
 }
 
 static void on_hdlc_frame(void *ctx, const uint8_t *frame, size_t len, bool fcs_ok)
@@ -128,6 +136,39 @@ static void on_hdlc_frame(void *ctx, const uint8_t *frame, size_t len, bool fcs_
         return;
     }
     report(rx, speed, frame, len, true);
+}
+
+static void on_fx25_hdlc_frame(void *ctx, const uint8_t *frame, size_t len, bool fcs_ok)
+{
+    modem_rx_t *rx = ctx;
+    if (!fcs_ok) {
+        return; /* ignore padding/partial frames inside an RS codeword */
+    }
+    uint16_t fcs = (uint16_t)(frame[len] | (frame[len + 1u] << 8));
+    /* Account for FX.25 RS padding + parity bytes delaying completion past plain HDLC. */
+    uint32_t win = frame_window(rx, len) + (uint32_t)RS_MAX_N * 8u * rx->bit_len;
+    if (seen_recently_win(rx, len, fcs, win)) {
+        rx->stats.duplicates++;
+        return;
+    }
+    report(rx, (modem_speed_t)rx->speed, frame, len, true);
+}
+
+static void on_fx25_cw(void *ctx, const uint8_t *data, size_t k, int err_bytes)
+{
+    modem_rx_t *rx = ctx;
+    if (err_bytes < 0 || data == NULL) {
+        rx->stats.fx25_bad++;
+        return;
+    }
+    rx->stats.fx25_ok++;
+    rx->stats.fx25_err_bytes += (uint32_t)err_bytes;
+    hdlc_rx_init(&rx->fx25_hdlc, on_fx25_hdlc_frame, rx);
+    for (size_t i = 0; i < k; i++) {
+        for (int b = 0; b < 8; b++) {
+            hdlc_rx_bit(&rx->fx25_hdlc, (data[i] >> b) & 1);
+        }
+    }
 }
 
 /* Report bad frames held for a bit that no good twin cancelled. The HDLC buffer still
@@ -192,6 +233,8 @@ static void demod_init(modem_rx_t *rx, afsk_demod_t *d, modem_rx_chan_t *ch, uns
         c->good_t = c->pending_t = 0;
         c->good_len = c->pending_len = 0;
         hdlc_rx_init(&c->hdlc, on_hdlc_frame, c);
+        fx25_rx_init(&c->fx25, on_fx25_cw, rx);
+        fx25_rx_set_raw_cb(&c->fx25, rx->fx25_raw_cb, rx->fx25_raw_ctx);
         afsk_demod_set_slicer_ctx(d, k, c);
     }
 }
@@ -227,6 +270,9 @@ static void init_impl(modem_rx_t *rx, float fs, modem_speed_t speed, const modem
 
     rx->cb = *cb;
     rx->stats.dropped = rx->stats.duplicates = 0;
+    rx->stats.fx25_ok = rx->stats.fx25_err_bytes = rx->stats.fx25_bad = 0;
+    hdlc_rx_init(&rx->fx25_hdlc, on_fx25_hdlc_frame, rx);
+    memset(&rx->rs_scratch, 0, sizeof rx->rs_scratch);
     rx->t = 0;
     rx->dcd = false;
     rx->bad_t = 0;
@@ -237,6 +283,8 @@ static void init_impl(modem_rx_t *rx, float fs, modem_speed_t speed, const modem
     rx->level_ctx = NULL;
     rx->bpf_fn = NULL;
     rx->bpf_ctx = NULL;
+    rx->fx25_raw_cb = NULL;
+    rx->fx25_raw_ctx = NULL;
     rx->clock = NULL;
     rx->prof.bpf = rx->prof.path300 = rx->prof.path9600 = rx->prof.path_m17 = 0;
     rx->fs = fs;
@@ -270,6 +318,7 @@ static void init_impl(modem_rx_t *rx, float fs, modem_speed_t speed, const modem
             c->good_t = c->pending_t = 0;
             c->good_len = c->pending_len = 0;
             hdlc_rx_init(&c->hdlc, on_hdlc_frame, c);
+            fx25_rx_reset(&c->fx25);
         }
         return;
     }
@@ -331,6 +380,8 @@ static void init_impl(modem_rx_t *rx, float fs, modem_speed_t speed, const modem
             c->good_t = c->pending_t = 0u;
             c->good_len = c->pending_len = 0u;
             hdlc_rx_init(&c->hdlc, on_hdlc_frame, c);
+            fx25_rx_init(&c->fx25, on_fx25_cw, rx);
+            fx25_rx_set_raw_cb(&c->fx25, rx->fx25_raw_cb, rx->fx25_raw_ctx);
             fsk9600_demod_set_slicer_ctx(&rx->u.m9600, k, c);
         }
     } else {
@@ -365,6 +416,8 @@ void modem_rx_set_speed(modem_rx_t *rx, modem_speed_t speed)
     void *const ctx = rx->level_ctx;
     const modem_rx_bpf_fn bfn = rx->bpf_fn;
     void *const bctx = rx->bpf_ctx;
+    const fx25_raw_cb fcb = rx->fx25_raw_cb;
+    void *const fctx = rx->fx25_raw_ctx;
     const int8_t twist = rx->twist;
     const uint8_t m17_can = rx->m17_can;
     const float fs = rx->fs;
@@ -377,6 +430,7 @@ void modem_rx_set_speed(modem_rx_t *rx, modem_speed_t speed)
     modem_rx_set_m17_can(rx, m17_can);
     modem_rx_set_level_hook(rx, fn, ctx);
     modem_rx_set_bpf_hook(rx, bfn, bctx);
+    modem_rx_set_fx25_raw_cb(rx, fcb, fctx);
     rx->clock = clock;
 }
 
@@ -633,6 +687,15 @@ void modem_rx_set_bpf_hook(modem_rx_t *rx, modem_rx_bpf_fn fn, void *ctx)
     rx->bpf_ctx = ctx;
 }
 
+void modem_rx_set_fx25_raw_cb(modem_rx_t *rx, fx25_raw_cb cb, void *ctx)
+{
+    rx->fx25_raw_cb = cb;
+    rx->fx25_raw_ctx = ctx;
+    for (int k = 0; k < (int)rx->nchan; k++) {
+        fx25_rx_set_raw_cb(&rx->ch[k].fx25, cb, ctx);
+    }
+}
+
 void modem_rx_reset(modem_rx_t *rx)
 {
     const modem_rx_stats_t stats = rx->stats;
@@ -642,6 +705,8 @@ void modem_rx_reset(modem_rx_t *rx)
     void *const ctx = rx->level_ctx;
     const modem_rx_bpf_fn bfn = rx->bpf_fn;
     void *const bctx = rx->bpf_ctx;
+    const fx25_raw_cb fcb = rx->fx25_raw_cb;
+    void *const fctx = rx->fx25_raw_ctx;
     const int8_t twist = rx->twist;
     const modem_speed_t speed = (modem_speed_t)rx->speed;
     init_impl(rx, rx->fs, speed, &cb, true);
@@ -651,6 +716,7 @@ void modem_rx_reset(modem_rx_t *rx)
     }
     modem_rx_set_level_hook(rx, fn, ctx);
     modem_rx_set_bpf_hook(rx, bfn, bctx);
+    modem_rx_set_fx25_raw_cb(rx, fcb, fctx);
     rx->clock = clock;
 }
 

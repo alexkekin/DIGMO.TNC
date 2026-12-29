@@ -25,6 +25,7 @@ static const struct {
     [SET_DUPLEX] = {"duplex", 0, 1},
     [SET_M17_CAN] = {"m17-can", 0, 15},
     [SET_M17_TX_INVERT] = {"m17-tx-invert", 0, 1},
+    [SET_FX25] = {"fx25", TNC_FX25_OFF, TNC_FX25_AUTO},
 };
 
 /* Amplifier gain by input-gain step. */
@@ -115,6 +116,21 @@ bool values_parse_setting(const char *arg, setting_t *out, char *err, size_t err
             v = KISS_HW_MODEM_M17;
         } else {
             fail(err, errlen, name, "expected 1200, 300, 9600 or m17");
+            return false;
+        }
+    } else if (id == SET_FX25) {
+        if (!strcmp(val, "off") || !strcmp(val, "0")) {
+            v = TNC_FX25_OFF;
+        } else if (!strcmp(val, "16")) {
+            v = TNC_FX25_16;
+        } else if (!strcmp(val, "32")) {
+            v = TNC_FX25_32;
+        } else if (!strcmp(val, "64")) {
+            v = TNC_FX25_64;
+        } else if (!strcmp(val, "auto")) {
+            v = TNC_FX25_AUTO;
+        } else {
+            fail(err, errlen, name, "expected off, 16, 32, 64 or auto");
             return false;
         }
     } else if (id == SET_PASSALL || id == SET_M17_TX_INVERT) {
@@ -217,6 +233,21 @@ void values_format(setting_id_t id, int raw, char *buf, size_t n)
     case SET_PASSALL:
     case SET_M17_TX_INVERT:
         snprintf(buf, n, "%s", raw ? "on" : "off");
+        break;
+    case SET_FX25:
+        if (raw == TNC_FX25_OFF) {
+            snprintf(buf, n, "off");
+        } else if (raw == TNC_FX25_16) {
+            snprintf(buf, n, "16");
+        } else if (raw == TNC_FX25_32) {
+            snprintf(buf, n, "32");
+        } else if (raw == TNC_FX25_64) {
+            snprintf(buf, n, "64");
+        } else if (raw == TNC_FX25_AUTO) {
+            snprintf(buf, n, "auto");
+        } else {
+            snprintf(buf, n, "unknown (%d)", raw);
+        }
         break;
     case SET_TXDELAY:
     case SET_SLOTTIME:

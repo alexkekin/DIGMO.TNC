@@ -265,7 +265,7 @@ applied only while the modem is idle, so a transmission never switches lines hal
 
 | Sub | Name | Request | Reply |
 |---|---|---|---|
-| `28` | GET_FIRMWARE_VERSION | `06 28` | `06 28` + ASCII `2.3.0` |
+| `28` | GET_FIRMWARE_VERSION | `06 28` | `06 28` + ASCII `2.4.0` |
 | `29` | GET_HARDWARE_VERSION | `06 29` | `06 29` + ASCII `DIGMO.TNC.V.1.0` |
 | `2F` | GET_SERIAL_NUMBER | `06 2F` | `06 2F` + 24 ASCII hex digits (the chip's 96-bit unique ID) |
 | `7B` | GET_API_VERSION | `06 7B` | `06 7B 02 01` |
@@ -301,6 +301,19 @@ These report the parameters of port 0. They are set with the standard KISS comma
 | `06 C1 81` | `06 C1 81 tt` | active modem type: `01` = AFSK 1200 (default), `02` = AFSK 300, `03` = FSK 9600 G3RUH, `04` = M17 Packet |
 | `06 C1 82 tt` | `06 C1 81 tt` | select active modem type (`01`..`04`); switches live in RAM when idle, persisted on save; unsupported values leave the setting unchanged and reply with the active type |
 | `06 C1 83` | `06 C1 83 01 02 03 04` | supported types |
+
+### FX.25 forward error correction (`0xCB`)
+
+FX.25 RX runs always in parallel with plain AX.25 HDLC across AFSK 1200, AFSK 300 and FSK 9600
+(deduplicated with plain HDLC; M17 is unaffected). Frames whose bit-stuffed length exceeds the
+selected RS data capacity (max 239 bytes) automatically fall back to plain AX.25.
+
+| Request | Reply | Meaning |
+|---|---|---|
+| `06 CB 01` | `06 CB 01 mm` | get active FX.25 TX mode |
+| `06 CB 02 mm` | `06 CB 01 mm` | set FX.25 TX mode in RAM (persisted on save); invalid values clamp to `00` |
+
+Values of `mm`: `00` = `off` (default), `01` = `16` check bytes, `02` = `32`, `03` = `64`, `04` = `auto`.
 
 ### GET_ALL_VALUES
 
@@ -718,6 +731,10 @@ NAMES = [
     "stage_bpf", "stage_1200", "stage_300",
     "rx_good_9600", "rx_bad_9600", "stage_9600",
     "rx_good_m17", "rx_bad_m17", "stage_m17",
+    "bt_present", "bt_connected", "bt_tx_sent", "bt_rx_bytes",
+    "bt_drop_full", "bt_link_stalls", "bt_uart_errors",
+    "rx_fx25_ok", "rx_fx25_err_bytes", "rx_fx25_bad",
+    "tx_fx25_sent", "tx_fx25_fallback",
 ]
 
 

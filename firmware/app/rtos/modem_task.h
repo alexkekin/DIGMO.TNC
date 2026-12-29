@@ -17,8 +17,11 @@ typedef struct {
     load_stats_t load;      /* CPU % = cycles / 168000 (one 1 ms block at 168 MHz) */
     uint32_t clipped;       /* cumulative clipped ADC samples */
     uint16_t peak;          /* loudest |sample| of the last second (int16 scale, max 32768) */
-    uint32_t rx_dropped;    /* modem_rx: bad frames not reported */
-    uint32_t rx_duplicates; /* modem_rx: duplicate good frames not reported */
+    uint32_t rx_dropped;        /* modem_rx: bad frames not reported */
+    uint32_t rx_duplicates;     /* modem_rx: duplicate good frames not reported */
+    uint32_t rx_fx25_ok;        /* modem_rx: FX.25 codewords decoded cleanly */
+    uint32_t rx_fx25_err_bytes; /* modem_rx: FX.25 RS-corrected error bytes */
+    uint32_t rx_fx25_bad;       /* modem_rx: FX.25 uncorrectable tag matches */
     modem_tx_stats_t tx;    /* transmit state machine (copied once a second) */
     uint32_t tx_underruns;  /* blocks missed while PTT was on (a DAC half played twice) */
     uint32_t dac_underruns; /* DAC DMA underruns (DAC restarted) */

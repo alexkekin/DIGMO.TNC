@@ -880,9 +880,53 @@ static void test_tx_set_speed_idle_and_busy(void)
     CHECK(g_rx.n >= 1 && rx_matches(0, 0));
 }
 
+static void test_fx25_loopback_all_speeds_and_fallback(void)
+{
+    static const modem_speed_t speeds[] = { MODEM_SPEED_1200, MODEM_SPEED_300, MODEM_SPEED_9600 };
+    for (size_t s = 0; s < sizeof(speeds) / sizeof(speeds[0]); s++) {
+        setup_speed(speeds[s], 10, 255, 10, 2);
+        modem_tx_set_fx25(&g_tx, FX25_MODE_AUTO);
+        fifo_push(0, 48, (uint8_t)(0xF0 + s));
+        run_until_idle();
+        modem_tx_stats_t st;
+        modem_tx_get_stats(&g_tx, &st);
+        CHECK_EQ_INT(st.fx25_sent, 1);
+        CHECK_EQ_INT(st.fx25_fallback, 0);
+        decode_recording();
+        CHECK_EQ_INT(g_rx.n, 1);
+        CHECK(g_rx.n >= 1 && rx_matches(0, 0));
+    }
+
+    /* Oversized frame (320 B) must fall back to plain AX.25 and still decode cleanly. */
+    setup_speed(MODEM_SPEED_1200, 10, 255, 10, 2);
+    modem_tx_set_fx25(&g_tx, FX25_MODE_AUTO);
+    fifo_push(0, 320, 0xFA);
+    run_until_idle();
+    modem_tx_stats_t st;
+    modem_tx_get_stats(&g_tx, &st);
+    CHECK_EQ_INT(st.fx25_sent, 0);
+    CHECK_EQ_INT(st.fx25_fallback, 1);
+    decode_recording();
+    CHECK_EQ_INT(g_rx.n, 1);
+    CHECK(g_rx.n >= 1 && rx_matches(0, 0));
+
+    /* OFF mode sends plain AX.25 (fx25_sent == 0, fx25_fallback == 0). */
+    setup_speed(MODEM_SPEED_1200, 10, 255, 10, 2);
+    modem_tx_set_fx25(&g_tx, FX25_MODE_OFF);
+    fifo_push(0, 48, 0xFB);
+    run_until_idle();
+    modem_tx_get_stats(&g_tx, &st);
+    CHECK_EQ_INT(st.fx25_sent, 0);
+    CHECK_EQ_INT(st.fx25_fallback, 0);
+    decode_recording();
+    CHECK_EQ_INT(g_rx.n, 1);
+    CHECK(g_rx.n >= 1 && rx_matches(0, 0));
+}
+
 int main(void)
 {
     test_tx_set_speed_idle_and_busy();
+    test_fx25_loopback_all_speeds_and_fallback();
     test_test_tx_no_ptt();
     test_test_tx_rejected_when_busy();
     test_test_tx_ignores_queue();

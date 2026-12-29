@@ -86,4 +86,11 @@ bool io_task_post_op_result(uint8_t port, uint8_t src, kiss_hw_res_t res, const 
 /* Modem task: copy of the hardware settings (gains, twists, passall). */
 void io_task_get_hw(tnc_hw_t *out);
 
+/* Modem task: enqueue a raw FX.25 codeword for Reed-Solomon decoding in io_task.
+ * Non-blocking; returns false if the small static job ring is full. */
+bool io_task_post_fx25(const uint8_t *cw, uint8_t n, uint8_t k, uint8_t nroots);
+
+/* Read FX.25 decoder counters maintained by io_task. */
+void io_task_get_fx25_stats(uint32_t *ok, uint32_t *err_bytes, uint32_t *bad);
+
 #endif /* IO_TASK_H */
