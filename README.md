@@ -12,10 +12,10 @@ level, timing): see the [setup guide](SETUP_GUIDE.md).
 
 ## Hardware
 
-A two-layer carrier board (84 × 65 mm; through-hole parts except the castellated SMD Bluetooth module `U3`) that the
+A two-layer carrier board (84 × 65 mm; through-hole parts except the optional castellated SMD Bluetooth module `U3`) that the
 WeAct STM32G431 CoreBoard Long plugs into (both the QFN48 STM32G431CBU6 and the QFP48
-STM32G431CBT6 module variants fit; the module's USB-C connector sits flush with the right PCB edge for enclosure access). KISS uses the module's own USB-C connector (or the onboard BM78 Bluetooth module); the carrier
-has no USB of its own.
+STM32G431CBT6 module variants fit; the module's USB-C connector sits flush with the right PCB edge for enclosure access). KISS uses the module's own USB-C connector (or the optional onboard BM78 Bluetooth module); the carrier
+has no USB of its own. If `U3` is left unpopulated, the firmware automatically detects its absence and the modem works over USB-C without any issues (making the carrier a 100% through-hole build).
 
 | Function | Path |
 |---|---|
@@ -25,7 +25,7 @@ has no USB of its own.
 | TX audio (9600 / M17) | tap from PA2 (OPAMP1 follower) → R20 1k + C11 10 nF C0G (~18 kHz LPF) → RV2 10k trimmer (level) → C12 10 µF → radio 9600 data in (J1 pin 6) |
 | PTT, simplex | PB0 → R9 220 → Q1 2N7000 (gate pull-down R10 100k); drain to the radio's PTT (J1 pin 4, shared across 1200/300/9600/M17), source to GND |
 | PTT, multiplex | PB1 → R4 220 → Q2 2N7000 (gate pull-down R5 100k); drain to MIC (J1 pin 3), source through R3 2.2k to GND: radios that take PTT as a DC load on the microphone line |
-| Bluetooth (`U3`) | Microchip `BM78SPPS5MC2-0006AA` (Flash dual-mode BT 4.2/5.0, FW 1.38, shielded, integral chip antenna) on USART3 (`PB10` TX → `HCI_RXD`, `PB11` RX ← `HCI_TXD`, `PB13` RTS, `PB14` CTS) with full mode/reset control (`PA9` `SW_BTN` + `R23` 22k, `PA10` `RST_N`, `PB12` `P2_0`, `PA15` `P2_4`, `PB3` `EAN` + `R21` 4.7k, `PB4` `STATUS`), powered by dedicated 4.0 V LDO `U1` (`MCP1702-4002E/TO`, `+5V → +4V0_BT`, `C13`/`C14` 1 µF X7R, `C15`–`C18` decoupling). |
+| Bluetooth (`U3`, optional) | Microchip `BM78SPPS5MC2-0006AA` (Flash dual-mode BT 4.2/5.0, FW 1.38, shielded, integral chip antenna) on USART3 (`PB10` TX → `HCI_RXD`, `PB11` RX ← `HCI_TXD`, `PB13` RTS, `PB14` CTS) with full mode/reset control (`PA9` `SW_BTN` + `R23` 22k, `PA10` `RST_N`, `PB12` `P2_0`, `PA15` `P2_4`, `PB3` `EAN` + `R21` 4.7k, `PB4` `STATUS`), powered by dedicated 4.0 V LDO `U1` (`MCP1702-4002E/TO`, `+5V → +4V0_BT`, `C13`/`C14` 1 µF X7R, `C15`–`C18` decoupling). Optional: if unpopulated, the modem auto-detects its absence and operates normally over USB-C. |
 
 Which PTT output keys the radio is a setting (SetHardware `4F`, see
 [Configuration](#configuration-extended-kiss)); the other one stays low. The PTT MOSFETs give no

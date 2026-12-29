@@ -1,7 +1,7 @@
 # Bill of materials — DIGMO.TNC
 
-Parts for **one board**. All parts except the Bluetooth module (`U3`, 1.1 mm castellated SMD) are
-through-hole. The machine-readable list generated from the schematic is
+Parts for **one board**. All parts except the optional Bluetooth module (`U3`, 1.1 mm castellated SMD) are
+through-hole (if `U3` is omitted, the modem works normally over USB-C and the build is 100% through-hole). The machine-readable list generated from the schematic is
 [`KiCAD/docs/digmo_tnc_bom.csv`](KiCAD/docs/digmo_tnc_bom.csv) (fields `Spec`
 and `MPN` of the schematic symbols); this file adds the parts that are not on the schematic and
 ordering/assembly notes. Keep both in sync when the schematic changes.
@@ -66,7 +66,7 @@ ordering/assembly notes. Keep both in sync when the schematic changes.
 
 ## Ordering & assembly notes
 
-- **Bluetooth module (`U3`):** order the **Flash** variant **`BM78SPPS5MC2-0006AA`** (factory pre-flashed with FW 1.38, field-upgradable over UART via STM32 USB-C bridge; **do not** substitute the unshielded or ROM variants). `U3` has 33 castellated SMD pads on a 1.1 mm pitch — hand-solder with a fine chisel tip and tacky flux (tack two opposite corner GND pads first, inspect under magnification) or order via JLCPCB PCBA (Global Sourcing). Use a **nylon** M3 standoff/screw in bottom-right `REF4` (no metal hardware near the antenna keepout area).
+- **Bluetooth module (`U3`, optional):** order the **Flash** variant **`BM78SPPS5MC2-0006AA`** (factory pre-flashed with FW 1.38, field-upgradable over UART via STM32 USB-C bridge; **do not** substitute the unshielded or ROM variants). Leaving `U3` unpopulated is fully supported: the firmware automatically detects its absence and operates normally over USB-C (you may also omit `U1`, `LED5`, `R21`–`R23`, and `C13`–`C18` for a USB-only build). When populated, `U3` has 33 castellated SMD pads on a 1.1 mm pitch — hand-solder with a fine chisel tip and tacky flux (tack two opposite corner GND pads first, inspect under magnification) or order via JLCPCB PCBA (Global Sourcing). Use a **nylon** M3 standoff/screw in bottom-right `REF4` (no metal hardware near the antenna keepout area).
 - **Bluetooth LDO (`U1`):** use **`MCP1702-4002E/TO`** (4.0 V fixed, TO-92, pinout `1=GND, 2=VIN, 3=VOUT`). This keeps `U3` `BAT_IN` solidly in the middle of its 3.3–4.2 V range (providing ≥ 0.7 V headroom above the internal 3.3 V LDO dropout). **Use ceramic X7R 1 µF capacitors for `C13` and `C14`** (MCP1702 stability requires low-ESR ≥ 1 µF ceramic input/output capacitors; do not omit).
 - **LEDs:** `LED1–LED4` are driven from 3.3 V through 470 Ω — use standard red / yellow / green / orange types (Vf ≈ 2 V). `LED5` (`BT`) is driven from `+5V` through `R22` (470 Ω) into STM32 `PB15` (5V-tolerant open-drain), specifically designed for a standard **blue** 5 mm LED (Vf ≈ 3.0 V, ~4.0 mA).
 - **Resistors:** 5 % carbon film also works; 1 % metal film is preferred for the bias divider (`R12`, `R13`).

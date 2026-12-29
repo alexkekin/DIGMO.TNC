@@ -234,7 +234,7 @@ flowchart TD
 
 ## 5. `io` Task, Boot Modes, and Standalone Digipeater
 
-On reset, the bootloader decides whether to stay in USB DFU-like update mode or boot the application. In the application, `io_task_init` checks crash-loop recovery (`safe_mode`), loads settings from Flash, probes `BM78` on `PB11`, and checks the software `digi_enable` flag and stored `digi_call`.
+On reset, the bootloader decides whether to stay in USB DFU-like update mode or boot the application. In the application, `io_task_init` checks crash-loop recovery (`safe_mode`), loads settings from Flash, probes the optional `BM78` on `PB11` (if unpopulated, Bluetooth is skipped and the modem operates normally over USB-C), and checks the software `digi_enable` flag and stored `digi_call`.
 
 ![IO Task and Digipeater](images/algorithm-05-io-digipeater.svg)
 
