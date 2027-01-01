@@ -1,5 +1,7 @@
 # DIGMO.TNC — AX.25 / KISS modem (STM32G431)
 
+**Website:** https://digmo.eu
+
 DIGMO.TNC is a 1200 baud AFSK (Bell 202), 300 baud AFSK (HF packet), 9600 baud FSK (G3RUH), and M17 Packet (4FSK, 4800 sym/s, K=5 FEC, transparent AX.25 KISS ↔ M17 bridge) radio TNC built around the WeAct
 STM32G431 CoreBoard Long; it runs one pre-configured mode at a time (configured via `digmo set modem=1200|300|9600|m17`) on KISS port 0.
 On all three AX.25 modes (1200, 300, and 9600 baud) it also supports **FX.25** forward error correction (Reed-Solomon, all 11 standard correlation tags, interoperable with Dire Wolf): FX.25 RX runs always in parallel with plain AX.25 (deduplicated transparently over KISS), and FX.25 TX is configurable (`off | 16 | 32 | 64 | auto`, default `off`) with automatic fallback to plain AX.25 when a frame exceeds 239 stuffed bytes.
