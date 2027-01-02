@@ -33,7 +33,8 @@ ordering/assembly notes. Keep both in sync when the schematic changes.
 | 2 | 10 nF | Ceramic MLCC radial, **C0G/NP0**, 50 V, 5 mm pitch (audio / 9600 TX filter) | — | C4, C11 |
 | 1 | 22 nF | Ceramic MLCC radial, **C0G/NP0**, 50 V, 5 mm pitch (audio filter) | — | C3 |
 | 4 | — | Schottky diode, small signal, DO-35 | BAT85 | D1–D4 |
-| 2 | — | N-channel MOSFET, TO-92 (PTT simplex / PTT multiplex) | 2N7000 | Q1, Q2 |
+| 1 | — | N-channel MOSFET, TO-92 (PTT simplex) | 2N7000 | Q1 |
+| 1 | — | N-channel logic-level MOSFET, 20 V, 0.53 A, Vgs(th) 0.5–1.0 V, TO-92 (PTT multiplex) | TN0702N3-G | Q2 |
 | 1 | TX | LED 5 mm, red | — | LED1 |
 | 1 | DCD | LED 5 mm, yellow | — | LED2 |
 | 1 | RX | LED 5 mm, green | — | LED3 |
@@ -72,5 +73,5 @@ ordering/assembly notes. Keep both in sync when the schematic changes.
 - **Resistors:** 5 % carbon film also works; 1 % metal film is preferred for the bias divider (`R12`, `R13`).
 - **`C3`, `C4`, `C10`, `C11`:** C0G/NP0 keeps the audio and 9600 filters stable; X7R works but drifts with voltage and temperature.
 - **`C12`:** standard polarised 10 µF ≥ 16 V electrolytic (`+` toward `RV2` wiper, `−` toward `J1.6 TX_9600`); a non-polarised/bipolar 10 µF electrolytic in the same Ø 5 mm / 2 mm footprint is a drop-in option if driving a DC-biased input.
-- **PTT MOSFETs:** `Q1`, `Q2` are 2N7000 (TO-92), driven directly from 3.3 V GPIO pins. There is no optocoupler and no TVS on this revision, so the radio is not galvanically isolated. `digmo_tnc.kicad_dru` relaxes intra-footprint pad clearance to 0.2 mm for `Q1`, `Q2`, `U1` (TO-92), and `U3` (1.1 mm pitch).
+- **PTT MOSFETs:** `Q1` is 2N7000 (60 V, TO-92, `PTT simplex`) and `Q2` is TN0702N3 (20 V, low-threshold logic-level `Vgs(th)` 0.5–1.0 V, TO-92, `PTT multiplex`, same `S-G-D` pinout), driven directly from 3.3 V GPIO pins. `Q2` uses a lower-threshold device so 3.3 V drive fully saturates it on Yaesu single-wire `MIC/PTT` lines (a 2N7000 can leave > 1 V across `Vds` at 3.3 V gate drive and prevent TX keying). There is no optocoupler and no TVS on this revision, so the radio is not galvanically isolated. `digmo_tnc.kicad_dru` relaxes intra-footprint pad clearance to 0.2 mm for `Q1`, `Q2`, `U1` (TO-92), and `U3` (1.1 mm pitch).
 - **Spares:** small parts are cheap; ordering 5–10 of each resistor/capacitor value and a couple of spare diodes, LEDs, MOSFETs, and an extra `MCP1702-4002E/TO` is recommended.
